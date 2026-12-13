@@ -29,39 +29,24 @@ open UpperHalfPlane hiding I
 theorem ψI'_I_mul_isBigO_nhdsGT_zero :
     (fun t : ℝ ↦ ψI' (I * t)) =O[𝓝[>] 0] fun t ↦ t ^ 2 * rexp (-π / t) := by
   refine Asymptotics.IsBigO.of_bound PsiBounds.ψSBound ?_
-  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 2 by norm_num)] with t ⟨ht, ht2⟩
-  have ht' : 0 < t⁻¹ := inv_pos.2 ht
+  filter_upwards [Ioo_mem_nhdsGT zero_lt_two] with t ⟨ht, ht2⟩
   have hinv : -1 / (I * t) = I * ((t⁻¹ : ℝ) : ℂ) := by
-    rw [ofReal_inv]
-    simp [div_eq_mul_inv, Complex.inv_I, mul_comm]
-  have hz : (⟨I * ((t⁻¹ : ℝ) : ℂ), by simpa using ht'⟩ : ℍ).im = t⁻¹ := by
-    change (I * ((t⁻¹ : ℝ) : ℂ)).im = t⁻¹
+    simp [ofReal_inv, div_eq_mul_inv, Complex.inv_I, mul_comm]
+  rw [ψS_slash_S_explicit (by simpa), hinv, norm_mul]
+  grw [PsiBounds.norm_ψS'_le]
+  · rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, norm_pow, div_eq_mul_inv, I_mul_im,
+      ofReal_re, mul_comm ‖t ^ 2‖, mul_assoc]
     simp
-  have hψ := PsiBounds.norm_ψS_le (z := ⟨I * ((t⁻¹ : ℝ) : ℂ), by simpa using ht'⟩)
-    (by rw [hz, ← one_div]; exact one_div_lt_one_div_of_lt ht ht2)
-  rw [hz] at hψ
-  rw [ψS_slash_S_explicit (by simpa using ht), hinv, ψS'_def (by simpa using ht')]
-  calc _ = ‖ψS ⟨I * ((t⁻¹ : ℝ) : ℂ), by simpa using ht'⟩‖ * ‖t ^ 2‖ := by
-        simp [norm_pow]
-    _ ≤ PsiBounds.ψSBound * rexp (-π * t⁻¹) * ‖t ^ 2‖ :=
-        mul_le_mul_of_nonneg_right hψ (norm_nonneg _)
-    _ = PsiBounds.ψSBound * ‖t ^ 2 * rexp (-π / t)‖ := by
-        rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, div_eq_mul_inv]
-        ring
+  · simpa [← one_div] using one_div_lt_one_div_of_lt ht ht2
 
 /-- `ψ_I(it) = O(e^{2πt})` as `t → ∞`. -/
 theorem ψI'_I_mul_isBigO_atTop :
     (fun t : ℝ ↦ ψI' (I * t)) =O[atTop] fun t ↦ rexp (2 * π * t) := by
   refine Asymptotics.IsBigO.of_bound PsiBounds.ψIBound ?_
   filter_upwards [eventually_gt_atTop (1 / 2)] with t ht
-  have ht0 : 0 < t := by linarith
-  have hz : (⟨I * t, by simpa using ht0⟩ : ℍ).im = t := by
-    change (I * (t : ℂ)).im = t
-    simp
-  have hψ := PsiBounds.norm_ψI_le (z := ⟨I * t, by simpa using ht0⟩) (by rw [hz]; exact ht)
-  rw [hz] at hψ
-  rw [ψI'_def (by simpa using ht0), Real.norm_of_nonneg (Real.exp_pos _).le]
-  exact hψ
+  grw [Real.norm_of_nonneg (Real.exp_pos _).le, PsiBounds.norm_ψI'_le (z := I * t)]
+  · simp
+  · simpa using ht
 
 /-- `t ↦ ψ_I(it)` is locally integrable on `[0, ∞)`. -/
 theorem locallyIntegrableOn_ψI'_I_mul :
