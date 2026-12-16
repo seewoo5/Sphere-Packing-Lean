@@ -33,24 +33,22 @@ open b.ComplexIntegrands b.RealIntegrands b.ComplexIntegrals PsiBounds
 
 private theorem norm_ψS'_neg_inv_I_mul_mul_sq_le {t : ℝ} (ht : t ∈ Ioc 0 1) :
     ‖ψS' (-1 / (I * t)) * (I * t) ^ 2‖ ≤ ψSBound := by
-  have hinv : -1 / (I * t) = I * ((t⁻¹ : ℝ) : ℂ) := by
-    simp [ofReal_inv, div_eq_mul_inv, Complex.inv_I, mul_comm]
-  have hψ := norm_ψS'_le (z := I * ((t⁻¹ : ℝ) : ℂ))
-    (by simpa using one_half_lt_one.trans_le ((one_le_inv₀ ht.1).2 ht.2))
-  have h₁ : ‖ψS' (I * ((t⁻¹ : ℝ) : ℂ))‖ ≤ ψSBound := by
-    refine hψ.trans (mul_le_of_le_one_right ψSBound_nonneg (Real.exp_le_one_iff.2 ?_))
-    simpa using mul_nonneg pi_pos.le (inv_nonneg.2 ht.1.le)
-  rw [hinv, norm_mul, norm_pow, norm_mul, norm_I, one_mul, norm_real, Real.norm_of_nonneg ht.1.le]
-  exact (mul_le_mul h₁ (pow_le_one₀ ht.1.le ht.2) (by positivity) ψSBound_nonneg).trans_eq
-    (mul_one _)
+  obtain ⟨ht0, ht1⟩ := ht
+  have hinv : -1 / (I * t) = I / t := by simp [div_eq_mul_inv, Complex.inv_I, mul_comm]
+  have him : 1 / 2 < (I / t : ℂ).im := by
+    simpa using one_half_lt_one.trans_le ((one_le_inv₀ ht0).2 ht1)
+  have hψ : ‖ψS' (I / t)‖ ≤ ψSBound := (norm_ψS'_le him).trans
+    (mul_le_of_le_one_right ψSBound_nonneg (Real.exp_le_one_iff.2 (by nlinarith [pi_pos])))
+  have hsq : ‖(I * t) ^ 2‖ ≤ 1 := by simpa [abs_of_pos ht0] using ht1
+  rw [hinv, norm_mul]
+  exact (mul_le_of_le_one_right (norm_nonneg _) hsq).trans hψ
 
 private theorem intervalIntegrable_of_continuousOn_Ioc {f : ℝ → ℂ} {C : ℝ}
     (hf : ContinuousOn f (Ioc 0 1)) (hC : ∀ t ∈ Ioc (0 : ℝ) 1, ‖f t‖ ≤ C) :
     IntervalIntegrable f volume 0 1 := by
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-  exact (integrableOn_const (C := C) measure_Ioc_lt_top.ne).mono'
-    (hf.aestronglyMeasurable measurableSet_Ioc)
-    ((ae_restrict_iff' measurableSet_Ioc).2 (.of_forall hC))
+  exact .of_bound measure_Ioc_lt_top (hf.aestronglyMeasurable measurableSet_Ioc) C
+    (ae_restrict_of_forall_mem measurableSet_Ioc hC)
 
 @[fun_prop]
 theorem differentiable_J₁'Complex : Differentiable ℂ J₁'Complex := by
@@ -154,10 +152,10 @@ theorem differentiableOn_J₆'Complex : DifferentiableOn ℂ J₆'Complex {s | -
       (neg_lt_zero.2 (mul_pos pi_pos (by linarith : 0 < s₀.re + 1))) 0).mono_set
       (Ici_subset_Ioi.2 one_pos)).const_mul ψSBound)
       ((hcont s₀).aestronglyMeasurable measurableSet_Ici)
-      ((ae_restrict_iff' measurableSet_Ici).2 (.of_forall fun t ht ↦ norm_Ψ₆_le s₀ ht))
+      (ae_restrict_of_forall_mem measurableSet_Ici fun t ht ↦ norm_Ψ₆_le s₀ ht)
   · exact ((hcont s₀).mul (continuousOn_const.mul continuous_z₆'.continuousOn))
       |>.aestronglyMeasurable measurableSet_Ici
-  · refine (ae_restrict_iff' measurableSet_Ici).2 (.of_forall fun t ht s (hs : σ < s.re) ↦ ?_)
+  · refine ae_restrict_of_forall_mem measurableSet_Ici fun t ht s (hs : σ < s.re) ↦ ?_
     have ht0 : (0 : ℝ) ≤ t := zero_le_one.trans ht
     have hl : ‖(π : ℂ) * I * z₆' t‖ = π * t := by
       rw [z₆'_eq_of_mem ht, norm_mul, norm_mul, norm_mul, norm_I, norm_real, norm_real,
