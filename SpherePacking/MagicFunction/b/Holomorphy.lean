@@ -144,14 +144,13 @@ theorem differentiableOn_J₆'Complex : DifferentiableOn ℂ J₆'Complex {s | -
   have hcont (s : ℂ) : ContinuousOn (Ψ₆ s) (Ici 1) :=
     continuousOn_const.mul ((continuousOn_ψS'.comp continuous_z₆'.continuousOn z₆'_mapsto).mul
       (continuousOn_const.mul continuous_z₆'.continuousOn).cexp)
-  refine DifferentiableAt.differentiableWithinAt ?_
-  refine ((hasDerivAt_integral_of_dominated_loc_of_deriv_le
+  refine DifferentiableAt.differentiableWithinAt ((hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F' := fun s (t : ℝ) ↦ Ψ₆ s t * (π * I * z₆' t))
     (bound := fun t : ℝ ↦ ψSBound * π * ‖(t : ℂ) * cexp (-(c : ℂ) * t)‖)
     ((isOpen_lt continuous_const continuous_re).mem_nhds hσs₀) ?_ ?_ ?_ ?_ ?_ ?_)
     |>.2.const_mul (-2)).differentiableAt
   · exact .of_forall fun s ↦ (hcont s).aestronglyMeasurable measurableSet_Ici
-  · refine Integrable.mono' (((integrableOn_exp_mul_Ioi
+  · exact Integrable.mono' (((integrableOn_exp_mul_Ioi
       (neg_lt_zero.2 (mul_pos pi_pos (by linarith : 0 < s₀.re + 1))) 0).mono_set
       (Ici_subset_Ioi.2 one_pos)).const_mul ψSBound)
       ((hcont s₀).aestronglyMeasurable measurableSet_Ici)
