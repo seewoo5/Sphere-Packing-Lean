@@ -120,7 +120,6 @@ theorem differentiable_J₅'Complex : Differentiable ℂ J₅'Complex := by
 private theorem norm_Ψ₆_le (s : ℂ) {t : ℝ} (ht : t ∈ Ici (1 : ℝ)) :
     ‖Ψ₆ s t‖ ≤ ψSBound * rexp (-(π * (s.re + 1)) * t) := by
   have hz : z₆' t = I * t := z₆'_eq_of_mem ht
-  have ht0 : (0 : ℝ) < t := one_pos.trans_le ht
   have hψ := norm_ψS'_le (z := I * t) (by simpa using one_half_lt_one.trans_le ht)
   rw [Ψ₆, Ψ₆', hz, norm_mul, norm_I, one_mul, norm_mul, Complex.norm_exp,
     show (π : ℂ) * I * s * (I * t) = -(π * t : ℝ) * s by push_cast; ring_nf; rw [I_sq]; ring,
@@ -133,13 +132,8 @@ private theorem norm_Ψ₆_le (s : ℂ) {t : ℝ} (ht : t ∈ Ici (1 : ℝ)) :
 @[fun_prop]
 theorem differentiableOn_J₆'Complex : DifferentiableOn ℂ J₆'Complex {s | -1 < s.re} := by
   intro s₀ (hs₀ : -1 < s₀.re)
-  set ε := (s₀.re + 1) / 2 with hε_def
-  have hε : 0 < ε := by linarith
-  have hre (s : ℂ) (hs : s ∈ Metric.ball s₀ ε) : s₀.re - ε < s.re := by
-    have := (abs_re_le_norm (s - s₀)).trans_lt (mem_ball_iff_norm.1 hs)
-    rw [sub_re] at this
-    linarith [neg_abs_le (s.re - s₀.re)]
-  set c := π * (s₀.re - ε + 1) with hc_def
+  obtain ⟨σ, hσ, hσs₀⟩ := exists_between hs₀
+  set c := π * (σ + 1) with hc_def
   have hc : 0 < c := mul_pos pi_pos (by linarith)
   have hcont (s : ℂ) : ContinuousOn (Ψ₆ s) (Ici 1) :=
     continuousOn_const.mul ((continuousOn_ψS'.comp continuous_z₆'.continuousOn z₆'_mapsto).mul
@@ -156,11 +150,12 @@ theorem differentiableOn_J₆'Complex : DifferentiableOn ℂ J₆'Complex {s | -
       (by simpa using hc)).norm (Ici_subset_Ioi.2 one_pos)).const_mul _
   refine DifferentiableAt.differentiableWithinAt ?_
   refine ((hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F' := fun s t ↦ Ψ₆ s t * (π * I * z₆' t)) (Metric.ball_mem_nhds s₀ hε)
+    (F' := fun s t ↦ Ψ₆ s t * (π * I * z₆' t))
+    ((isOpen_lt continuous_const continuous_re).mem_nhds hσs₀)
     (.of_forall fun s ↦ (hcont s).aestronglyMeasurable measurableSet_Ici) hint
     (((hcont s₀).mul (continuousOn_const.mul continuous_z₆'.continuousOn)).aestronglyMeasurable
       measurableSet_Ici)
-    ((ae_restrict_iff' measurableSet_Ici).2 (.of_forall fun t ht s hs ↦ ?_)) hbound
+    ((ae_restrict_iff' measurableSet_Ici).2 (.of_forall fun t ht s (hs : σ < s.re) ↦ ?_)) hbound
     (.of_forall fun t s _ ↦ ?_)).2.const_mul (-2)).differentiableAt
   · have ht0 : (0 : ℝ) ≤ t := zero_le_one.trans ht
     have hl : ‖(π : ℂ) * I * z₆' t‖ = π * t := by
@@ -171,15 +166,12 @@ theorem differentiableOn_J₆'Complex : DifferentiableOn ℂ J₆'Complex {s | -
       rw [norm_mul, norm_real, Real.norm_of_nonneg ht0, Complex.norm_exp]
       congr 2
       simp
-    have hexp : rexp (-(π * (s.re + 1)) * t) ≤ rexp (-c * t) := Real.exp_le_exp.2 <| by
-      rw [hc_def]
-      nlinarith [mul_nonneg (mul_nonneg pi_pos.le (sub_nonneg.2 (hre s hs).le)) ht0]
-    rw [norm_mul, hl, hr]
-    calc _ ≤ ψSBound * rexp (-(π * (s.re + 1)) * t) * (π * t) :=
-          mul_le_mul_of_nonneg_right (norm_Ψ₆_le s ht) (mul_nonneg pi_pos.le ht0)
-      _ ≤ ψSBound * rexp (-c * t) * (π * t) :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp ψSBound_nonneg)
-            (mul_nonneg pi_pos.le ht0)
+    rw [norm_mul, hl, hr, hc_def]
+    calc
+      _ ≤ ψSBound * rexp (-(π * (s.re + 1)) * t) * (π * t) := by
+        gcongr
+        exact norm_Ψ₆_le s ht
+      _ ≤ ψSBound * rexp (-(π * (σ + 1)) * t) * (π * t) := by gcongr; exact ψSBound_nonneg
       _ = _ := by ring
   · exact (((((hasDerivAt_id' s).const_mul (π * I : ℂ)).mul_const (z₆' t)).cexp.const_mul
       (ψS' (z₆' t))).const_mul I).congr_deriv (by simp only [Ψ₆, Ψ₆']; ring)

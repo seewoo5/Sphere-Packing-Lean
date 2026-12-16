@@ -122,43 +122,30 @@ open scoped Interval
 theorem differentiable_intervalIntegral_mul_cexp {f z : ℝ → ℂ}
     (hf : IntervalIntegrable f volume 0 1) (hz : ContinuousOn z (Set.Icc 0 1)) :
     Differentiable ℂ fun s : ℂ ↦ ∫ t in (0 : ℝ)..1, f t * cexp (π * I * s * z t) := by
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hz
-  have hM' (t : ℝ) (ht : t ∈ Ι (0 : ℝ) 1) : ‖z t‖ ≤ M :=
-    hM t (Set.Ioc_subset_Icc_self (by simpa using ht))
+  have hfm : AEStronglyMeasurable f (volume.restrict (Ι (0 : ℝ) 1)) := hf.def'.aestronglyMeasurable
   have hzm : AEStronglyMeasurable z (volume.restrict (Ι (0 : ℝ) 1)) := by
     rw [uIoc_of_le zero_le_one]
     exact (hz.mono Set.Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc
-  have hexp (s : ℂ) : AEStronglyMeasurable (fun t ↦ cexp (π * I * s * z t))
-      (volume.restrict (Ι (0 : ℝ) 1)) :=
-    continuous_exp.comp_aestronglyMeasurable (hzm.const_mul _)
   intro s₀
+  have hzc : ContinuousOn (fun p : ℂ × ℝ ↦ z p.2) (Metric.closedBall s₀ 1 ×ˢ Set.Icc 0 1) :=
+    hz.comp continuousOn_snd fun _ hp ↦ hp.2
+  obtain ⟨K, hK⟩ := ((isCompact_closedBall s₀ 1).prod isCompact_Icc).exists_bound_of_continuousOn
+    (f := fun p : ℂ × ℝ ↦ π * I * z p.2 * cexp (π * I * p.1 * z p.2))
+    ((continuousOn_const.mul hzc).mul ((continuousOn_const.mul continuousOn_fst).mul hzc).cexp)
   refine (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F' := fun s t ↦ f t * (π * I * z t) * cexp (π * I * s * z t))
-    (bound := fun t ↦ ‖f t‖ * (π * M * rexp (π * (‖s₀‖ + 1) * M)))
-    (Metric.ball_mem_nhds s₀ one_pos)
-    (.of_forall fun s ↦ hf.def'.aestronglyMeasurable.mul (hexp s))
-    (hf.mul_continuousOn ?_) ((hf.def'.aestronglyMeasurable.mul (hzm.const_mul _)).mul (hexp s₀))
-    (.of_forall fun t ht s hs ↦ ?_) (hf.norm.mul_const _)
-    (.of_forall fun t _ s _ ↦ ?_)).2.differentiableAt
-  · rw [Set.uIcc_of_le zero_le_one]
+    (F' := fun s t ↦ f t * (π * I * z t * cexp (π * I * s * z t)))
+    (bound := fun t ↦ ‖f t‖ * K) (Metric.ball_mem_nhds s₀ one_pos)
+    (.of_forall fun s ↦ by fun_prop) ?_ (by fun_prop) ?_ (hf.norm.mul_const _) ?_)
+    |>.2.differentiableAt
+  · refine hf.mul_continuousOn ?_
+    rw [Set.uIcc_of_le zero_le_one]
     exact (continuousOn_const.mul hz).cexp
-  · have hs' : ‖s‖ ≤ ‖s₀‖ + 1 := by
-      linarith [norm_le_norm_add_norm_sub' s s₀, mem_ball_iff_norm.1 hs]
-    have hz := hM' t ht
-    have hM0 : 0 ≤ M := (norm_nonneg _).trans hz
-    have h₁ : ‖(π : ℂ) * I * z t‖ ≤ π * M := by
-      rw [norm_mul, norm_mul, norm_I, norm_real, Real.norm_of_nonneg pi_pos.le, mul_one]
-      gcongr
-    have h₂ : ‖cexp (π * I * s * z t)‖ ≤ rexp (π * (‖s₀‖ + 1) * M) := by
-      rw [Complex.norm_exp]
-      refine Real.exp_le_exp.2 ((re_le_norm _).trans ?_)
-      rw [norm_mul, norm_mul, norm_mul, norm_I, norm_real, Real.norm_of_nonneg pi_pos.le, mul_one]
-      gcongr
-    rw [norm_mul, norm_mul, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (mul_le_mul h₁ h₂ (norm_nonneg _)
-      (mul_nonneg pi_pos.le hM0)) (norm_nonneg _)
-  · exact ((((hasDerivAt_id' s).const_mul (π * I : ℂ)).mul_const (z t)).cexp.const_mul (f t))
-      |>.congr_deriv (by ring)
+  · refine .of_forall fun t ht s hs ↦ ?_
+    rw [norm_mul]
+    gcongr
+    exact hK (s, t) ⟨Metric.ball_subset_closedBall hs, Set.Ioc_subset_Icc_self (by simpa using ht)⟩
+  · refine .of_forall fun t _ s _ ↦ ?_
+    exact (((hasDerivAt_const_mul _).mul_const _).cexp.const_mul _).congr_deriv (by ring)
 
 end Contour
 
