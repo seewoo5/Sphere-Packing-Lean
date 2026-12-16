@@ -8,6 +8,7 @@ module
 public import SpherePacking.MagicFunction.AnalyticContinuation
 public import SpherePacking.MagicFunction.b.Schwartz
 
+import SpherePacking.MagicFunction.b.Holomorphy
 import SpherePacking.MagicFunction.b.PsiBounds
 
 /-!
@@ -83,9 +84,12 @@ theorem ψI'_I_mul_sub_expPoly_isBigO_atTop :
       fun t ↦ rexp (-π * t) :=
   ψI'_I_mul_sub_isBigO_atTop.congr_left fun t ↦ by rw [expPoly_ψI']
 
+open b.ComplexIntegrals in
 /-- `b'Complex` is holomorphic on `Re s > -1`. -/
 theorem analyticOnNhd_b'Complex :
-    AnalyticOnNhd ℂ b.ComplexIntegrals.b'Complex {s | -1 < s.re} := by
-  sorry
+    AnalyticOnNhd ℂ b'Complex {s | -1 < s.re} := by
+  refine DifferentiableOn.analyticOnNhd ?_ (isOpen_lt continuous_const continuous_re)
+  unfold b'Complex
+  fun_prop
 
 end MagicFunction
