@@ -64,7 +64,7 @@ noncomputable section
 
 /-- The normalised Eisenstein series of weight `k` and level one, with constant term `1`.
 The scaling by `1/2` matches the normalisation, since the sum is taken over coprime pairs. -/
-def E (k : ℤ) (hk : 3 ≤ k) : ModularForm (CongruenceSubgroup.Gamma 1) k :=
+def E (k : ℤ) (hk : 3 ≤ k) : ModularForm Γ(1) k :=
   (1 / 2 : ℂ) • eisensteinSeriesMF hk 0
 
 /-- The normalised Eisenstein series of weight `4` and level one, with constant term `1`. -/
