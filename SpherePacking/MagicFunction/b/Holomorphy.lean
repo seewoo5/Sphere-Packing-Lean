@@ -8,6 +8,7 @@ module
 public import SpherePacking.MagicFunction.b.Defs
 
 import SpherePacking.MagicFunction.AnalyticContinuation
+import SpherePacking.MagicFunction.b.Basic
 import SpherePacking.MagicFunction.b.PsiBounds
 
 /-!
@@ -55,7 +56,7 @@ private theorem intervalIntegrable_of_continuousOn_Ioc {f : ℝ → ℂ} {C : �
 theorem differentiable_J₁'Complex : Differentiable ℂ J₁'Complex := by
   have h : J₁'Complex = fun s ↦ ∫ t in (0 : ℝ)..1, I * ψT' (z₁' t) * cexp (π * I * s * z₁' t) := by
     ext s
-    simp only [J₁'Complex, Ψ₁, Ψ₁', mul_assoc]
+    simp [J₁'Complex, mul_assoc]
   rw [h]
   refine differentiable_intervalIntegral_mul_cexp (IntervalIntegrable.const_mul ?_ I)
     continuous_z₁'.continuousOn
@@ -69,7 +70,7 @@ theorem differentiable_J₁'Complex : Differentiable ℂ J₁'Complex := by
 theorem differentiable_J₂'Complex : Differentiable ℂ J₂'Complex := by
   have h : J₂'Complex = fun s ↦ ∫ t in (0 : ℝ)..1, ψT' (z₂' t) * cexp (π * I * s * z₂' t) := by
     ext s
-    simp only [J₂'Complex, Ψ₂, Ψ₂']
+    simp [J₂'Complex]
   rw [h]
   exact differentiable_intervalIntegral_mul_cexp (ContinuousOn.intervalIntegrable_of_Icc
     zero_le_one (continuousOn_ψT'.comp continuous_z₂'.continuousOn z₂'_mapsto))
@@ -82,7 +83,7 @@ theorem differentiable_J₃'Complex : Differentiable ℂ J₃'Complex := by
     ring
   have h : J₃'Complex = fun s ↦ ∫ t in (0 : ℝ)..1, I * ψT' (z₃' t) * cexp (π * I * s * z₃' t) := by
     ext s
-    simp only [J₃'Complex, Ψ₃, Ψ₃', mul_assoc]
+    simp [J₃'Complex, mul_assoc]
   rw [h]
   refine differentiable_intervalIntegral_mul_cexp (IntervalIntegrable.const_mul ?_ I)
     continuous_z₃'.continuousOn
@@ -96,7 +97,7 @@ theorem differentiable_J₄'Complex : Differentiable ℂ J₄'Complex := by
   have h : J₄'Complex = fun s ↦
       ∫ t in (0 : ℝ)..1, -1 * ψT' (z₄' t) * cexp (π * I * s * z₄' t) := by
     ext s
-    simp only [J₄'Complex, Ψ₄, Ψ₄', mul_assoc]
+    simp [J₄'Complex, mul_assoc]
   rw [h]
   exact differentiable_intervalIntegral_mul_cexp ((ContinuousOn.intervalIntegrable_of_Icc
     zero_le_one (continuousOn_ψT'.comp continuous_z₄'.continuousOn z₄'_mapsto)).const_mul (-1))
@@ -112,7 +113,7 @@ theorem differentiable_J₅'Complex : Differentiable ℂ J₅'Complex := by
   have h : J₅'Complex = fun s ↦
       -2 * ∫ t in (0 : ℝ)..1, I * ψI' (z₅' t) * cexp (π * I * s * z₅' t) := by
     ext s
-    simp only [J₅'Complex, Ψ₅, Ψ₅', mul_assoc]
+    simp [J₅'Complex, mul_assoc]
   rw [h]
   exact (differentiable_intervalIntegral_mul_cexp (hint.const_mul I)
     continuous_z₅'.continuousOn).const_mul _
@@ -121,13 +122,18 @@ private theorem norm_Ψ₆_le (s : ℂ) {t : ℝ} (ht : t ∈ Ici (1 : ℝ)) :
     ‖Ψ₆ s t‖ ≤ ψSBound * rexp (-(π * (s.re + 1)) * t) := by
   have hz : z₆' t = I * t := z₆'_eq_of_mem ht
   have hψ := norm_ψS'_le (z := I * t) (by simpa using one_half_lt_one.trans_le ht)
-  rw [Ψ₆, Ψ₆', hz, norm_mul, norm_I, one_mul, norm_mul, Complex.norm_exp,
-    show (π : ℂ) * I * s * (I * t) = -(π * t : ℝ) * s by push_cast; ring_nf; rw [I_sq]; ring,
+  have harg : π * I * s * (I * t) = -(π * t : ℝ) * s := by
+    push_cast
+    linear_combination (π * t * s) * I_sq
+  rw [Ψ₆_apply, Ψ₆'_apply, hz, norm_mul, norm_I, one_mul, norm_mul, Complex.norm_exp, harg,
     neg_mul, neg_re, re_ofReal_mul]
-  calc _ ≤ ψSBound * rexp (-π * t) * rexp (-(π * t * s.re)) := by
-        gcongr
-        simpa using hψ
-    _ = _ := by rw [mul_assoc, ← Real.exp_add]; ring_nf
+  calc
+    _ ≤ ψSBound * rexp (-π * t) * rexp (-(π * t * s.re)) := by
+      gcongr
+      simpa using hψ
+    _ = _ := by
+      rw [mul_assoc, ← Real.exp_add]
+      ring_nf
 
 @[fun_prop]
 theorem differentiableOn_J₆'Complex : DifferentiableOn ℂ J₆'Complex {s | -1 < s.re} := by
@@ -138,26 +144,22 @@ theorem differentiableOn_J₆'Complex : DifferentiableOn ℂ J₆'Complex {s | -
   have hcont (s : ℂ) : ContinuousOn (Ψ₆ s) (Ici 1) :=
     continuousOn_const.mul ((continuousOn_ψS'.comp continuous_z₆'.continuousOn z₆'_mapsto).mul
       (continuousOn_const.mul continuous_z₆'.continuousOn).cexp)
-  have hint : Integrable (Ψ₆ s₀) (volume.restrict (Ici 1)) := by
-    refine Integrable.mono' (((integrableOn_exp_mul_Ioi
+  refine DifferentiableAt.differentiableWithinAt ?_
+  refine ((hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F' := fun s (t : ℝ) ↦ Ψ₆ s t * (π * I * z₆' t))
+    (bound := fun t : ℝ ↦ ψSBound * π * ‖(t : ℂ) * cexp (-(c : ℂ) * t)‖)
+    ((isOpen_lt continuous_const continuous_re).mem_nhds hσs₀) ?_ ?_ ?_ ?_ ?_ ?_)
+    |>.2.const_mul (-2)).differentiableAt
+  · exact .of_forall fun s ↦ (hcont s).aestronglyMeasurable measurableSet_Ici
+  · refine Integrable.mono' (((integrableOn_exp_mul_Ioi
       (neg_lt_zero.2 (mul_pos pi_pos (by linarith : 0 < s₀.re + 1))) 0).mono_set
       (Ici_subset_Ioi.2 one_pos)).const_mul ψSBound)
       ((hcont s₀).aestronglyMeasurable measurableSet_Ici)
       ((ae_restrict_iff' measurableSet_Ici).2 (.of_forall fun t ht ↦ norm_Ψ₆_le s₀ ht))
-  have hbound : Integrable (fun t : ℝ ↦ ψSBound * π * ‖(t : ℂ) * cexp (-(c : ℂ) * t)‖)
-      (volume.restrict (Ici 1)) :=
-    (IntegrableOn.mono_set (integrableOn_ofReal_mul_cexp_neg_mul (w := (c : ℂ))
-      (by simpa using hc)).norm (Ici_subset_Ioi.2 one_pos)).const_mul _
-  refine DifferentiableAt.differentiableWithinAt ?_
-  refine ((hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F' := fun s t ↦ Ψ₆ s t * (π * I * z₆' t))
-    ((isOpen_lt continuous_const continuous_re).mem_nhds hσs₀)
-    (.of_forall fun s ↦ (hcont s).aestronglyMeasurable measurableSet_Ici) hint
-    (((hcont s₀).mul (continuousOn_const.mul continuous_z₆'.continuousOn)).aestronglyMeasurable
-      measurableSet_Ici)
-    ((ae_restrict_iff' measurableSet_Ici).2 (.of_forall fun t ht s (hs : σ < s.re) ↦ ?_)) hbound
-    (.of_forall fun t s _ ↦ ?_)).2.const_mul (-2)).differentiableAt
-  · have ht0 : (0 : ℝ) ≤ t := zero_le_one.trans ht
+  · exact ((hcont s₀).mul (continuousOn_const.mul continuous_z₆'.continuousOn))
+      |>.aestronglyMeasurable measurableSet_Ici
+  · refine (ae_restrict_iff' measurableSet_Ici).2 (.of_forall fun t ht s (hs : σ < s.re) ↦ ?_)
+    have ht0 : (0 : ℝ) ≤ t := zero_le_one.trans ht
     have hl : ‖(π : ℂ) * I * z₆' t‖ = π * t := by
       rw [z₆'_eq_of_mem ht, norm_mul, norm_mul, norm_mul, norm_I, norm_real, norm_real,
         Real.norm_of_nonneg pi_pos.le, Real.norm_of_nonneg ht0]
@@ -173,7 +175,12 @@ theorem differentiableOn_J₆'Complex : DifferentiableOn ℂ J₆'Complex {s | -
         exact norm_Ψ₆_le s ht
       _ ≤ ψSBound * rexp (-(π * (σ + 1)) * t) * (π * t) := by gcongr; exact ψSBound_nonneg
       _ = _ := by ring
-  · exact (((((hasDerivAt_id' s).const_mul (π * I : ℂ)).mul_const (z₆' t)).cexp.const_mul
-      (ψS' (z₆' t))).const_mul I).congr_deriv (by simp only [Ψ₆, Ψ₆']; ring)
+  · exact (IntegrableOn.mono_set (integrableOn_ofReal_mul_cexp_neg_mul (w := (c : ℂ))
+      (by simpa using hc)).norm (Ici_subset_Ioi.2 one_pos)).const_mul _
+  · refine .of_forall fun t s _ ↦ ?_
+    have hlin : HasDerivAt (fun s : ℂ ↦ π * I * s * z₆' t) (π * I * z₆' t) s :=
+      (hasDerivAt_const_mul (π * I : ℂ)).mul_const (z₆' t)
+    exact ((hlin.cexp.const_mul (ψS' (z₆' t))).const_mul I).congr_deriv
+      (by simp; ring)
 
 end MagicFunction
