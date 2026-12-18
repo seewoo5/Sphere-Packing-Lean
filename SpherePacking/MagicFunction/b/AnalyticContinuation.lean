@@ -88,8 +88,12 @@ open b.ComplexIntegrals in
 /-- `b'Complex` is holomorphic on `Re s > -1`. -/
 theorem analyticOnNhd_b'Complex :
     AnalyticOnNhd ℂ b'Complex {s | -1 < s.re} := by
-  refine DifferentiableOn.analyticOnNhd ?_ (isOpen_lt continuous_const continuous_re)
-  unfold b'Complex
-  fun_prop
+  apply DifferentiableOn.analyticOnNhd _ (isOpen_lt continuous_const continuous_re)
+  apply DifferentiableOn.add _ differentiableOn_J₆'Complex
+  apply DifferentiableOn.add _ differentiable_J₅'Complex.differentiableOn
+  apply DifferentiableOn.add _ differentiable_J₄'Complex.differentiableOn
+  apply DifferentiableOn.add _ differentiable_J₃'Complex.differentiableOn
+  exact DifferentiableOn.add differentiable_J₁'Complex.differentiableOn
+    differentiable_J₂'Complex.differentiableOn
 
 end MagicFunction
