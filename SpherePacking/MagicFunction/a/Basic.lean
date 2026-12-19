@@ -18,11 +18,12 @@ This file rewrites the integrals `Iⱼ'` defining Viazovska's function `a` (see
 
 local notation "V" => EuclideanSpace ℝ (Fin 8)
 
-open Set Complex Real MagicFunction.Parametrisations MagicFunction.a.RealIntegrals intervalIntegral
+open Set Complex Real MagicFunction.Parametrisations MagicFunction.a.ComplexIntegrals
+  MagicFunction.a.RealIntegrals intervalIntegral
 
 namespace MagicFunction.a.ComplexIntegrands
 
-variable (s : ℝ)
+variable (s : ℂ)
 
 -- We write some API that allows us to express the `(Φᵢ' s)` as functions when needed.
 
@@ -44,13 +45,37 @@ lemma Φ₅'_def : Φ₅' s = fun z ↦ φ₀'' (-1 / z) * z ^ 2 * cexp (π * I 
 lemma Φ₆'_def : Φ₆' s = fun z ↦ φ₀'' (z) * cexp (π * I * s * (z : ℂ)) :=
   rfl
 
+@[simp]
+lemma Φ₁'_apply (z : ℂ) : Φ₁' s z = φ₀'' (-1 / (z + 1)) * (z + 1) ^ 2 * cexp (π * I * s * z) :=
+  rfl
+
+@[simp]
+lemma Φ₂'_apply (z : ℂ) : Φ₂' s z = φ₀'' (-1 / (z + 1)) * (z + 1) ^ 2 * cexp (π * I * s * z) :=
+  rfl
+
+@[simp]
+lemma Φ₃'_apply (z : ℂ) : Φ₃' s z = φ₀'' (-1 / (z - 1)) * (z - 1) ^ 2 * cexp (π * I * s * z) :=
+  rfl
+
+@[simp]
+lemma Φ₄'_apply (z : ℂ) : Φ₄' s z = φ₀'' (-1 / (z - 1)) * (z - 1) ^ 2 * cexp (π * I * s * z) :=
+  rfl
+
+@[simp]
+lemma Φ₅'_apply (z : ℂ) : Φ₅' s z = φ₀'' (-1 / z) * z ^ 2 * cexp (π * I * s * z) :=
+  rfl
+
+@[simp]
+lemma Φ₆'_apply (z : ℂ) : Φ₆' s z = φ₀'' z * cexp (π * I * s * z) :=
+  rfl
+
 end MagicFunction.a.ComplexIntegrands
 
 namespace MagicFunction.a.RealIntegrands
 
 open MagicFunction.a.ComplexIntegrands
 
-variable (s : ℝ)
+variable (s : ℂ)
 
 -- We write some API that allows us to express the `(Φᵢ s)` as functions when needed.
 
@@ -72,7 +97,58 @@ lemma Φ₅_def : Φ₅ s = fun t ↦ I * Φ₅' s (z₅' t) :=
 lemma Φ₆_def : Φ₆ s = fun t ↦ I * Φ₆' s (z₆' t) :=
   rfl
 
+@[simp]
+lemma Φ₁_apply (t : ℝ) : Φ₁ s t = I * Φ₁' s (z₁' t) :=
+  rfl
+
+@[simp]
+lemma Φ₂_apply (t : ℝ) : Φ₂ s t = Φ₂' s (z₂' t) :=
+  rfl
+
+@[simp]
+lemma Φ₃_apply (t : ℝ) : Φ₃ s t = I * Φ₃' s (z₃' t) :=
+  rfl
+
+@[simp]
+lemma Φ₄_apply (t : ℝ) : Φ₄ s t = -1 * Φ₄' s (z₄' t) :=
+  rfl
+
+@[simp]
+lemma Φ₅_apply (t : ℝ) : Φ₅ s t = I * Φ₅' s (z₅' t) :=
+  rfl
+
+@[simp]
+lemma Φ₆_apply (t : ℝ) : Φ₆ s t = I * Φ₆' s (z₆' t) :=
+  rfl
+
 end MagicFunction.a.RealIntegrands
+
+namespace MagicFunction.a.RealIntegrals
+
+-- The real-variable integrals are the restrictions of the complex-variable ones.
+
+lemma I₁'Complex_ofReal (s : ℝ) : I₁'Complex s = I₁' s :=
+  rfl
+
+lemma I₂'Complex_ofReal (s : ℝ) : I₂'Complex s = I₂' s :=
+  rfl
+
+lemma I₃'Complex_ofReal (s : ℝ) : I₃'Complex s = I₃' s :=
+  rfl
+
+lemma I₄'Complex_ofReal (s : ℝ) : I₄'Complex s = I₄' s :=
+  rfl
+
+lemma I₅'Complex_ofReal (s : ℝ) : I₅'Complex s = I₅' s :=
+  rfl
+
+lemma I₆'Complex_ofReal (s : ℝ) : I₆'Complex s = I₆' s :=
+  rfl
+
+lemma a'Complex_ofReal (s : ℝ) : a'Complex s = a' s :=
+  rfl
+
+end MagicFunction.a.RealIntegrals
 
 namespace MagicFunction.a.RadialFunctions
 
@@ -99,7 +175,7 @@ lemma I₁'_eq (s : ℝ) : I₁' s = ∫ t in (0 : ℝ)..1, -I
     * t ^ 2
     * cexp (-π * I * s)
     * cexp (-π * s * t) := by
-  simp only [I₁', Φ₁, Φ₁']
+  simp only [I₁', I₁'Complex, Φ₁, Φ₁']
   apply integral_congr
   simp only [EqOn, zero_le_one, uIcc_of_le, mem_Icc, neg_mul, and_imp]
   intro t ht₀ ht₁
@@ -153,7 +229,7 @@ lemma I₂'_eq (s : ℝ) : I₂' s = ∫ t in (0 : ℝ)..1,
     * cexp (-π * I * s)
     * cexp (π * I * s * t)
     * cexp (-π * s) := by
-  simp only [I₂', Φ₂, Φ₂']
+  simp only [I₂', I₂'Complex, Φ₂, Φ₂']
   apply integral_congr
   simp only [EqOn, zero_le_one, uIcc_of_le, mem_Icc, neg_mul, and_imp]
   intro t ht₀ ht₁
@@ -175,7 +251,7 @@ lemma I₃'_eq (s : ℝ) : I₃' s = ∫ t in (0 : ℝ)..1, -I
     * t ^ 2
     * cexp (π * I * s)
     * cexp (-π * s * t) := by
-  simp only [I₃', Φ₃, Φ₃']
+  simp only [I₃', I₃'Complex, Φ₃, Φ₃']
   apply integral_congr
   simp only [EqOn, zero_le_one, uIcc_of_le, mem_Icc, neg_mul, and_imp]
   intro t ht₀ ht₁
@@ -229,7 +305,7 @@ lemma I₄'_eq (s : ℝ) : I₄' s = ∫ t in (0 : ℝ)..1, -1
     * cexp (π * I * s)
     * cexp (-π * I * s * t)
     * cexp (-π * s) := by
-  simp only [I₄', Φ₄, Φ₄']
+  simp only [I₄', I₄'Complex, Φ₄, Φ₄']
   apply integral_congr
   simp only [EqOn, zero_le_one, uIcc_of_le, mem_Icc, neg_mul, and_imp]
   intro t ht₀ ht₁
@@ -248,7 +324,7 @@ lemma I₅'_eq (s : ℝ) : I₅' s = -2 * ∫ t in (0 : ℝ)..1, -I
     * φ₀'' (-1 / (I * t))
     * t ^ 2
     * cexp (-π * s * t) := by
-  simp only [I₅', Φ₅, Φ₅']; congr 1
+  simp only [I₅', I₅'Complex, Φ₅, Φ₅']; congr 1
   apply integral_congr
   simp only [EqOn, zero_le_one, uIcc_of_le, mem_Icc, neg_mul, and_imp]
   intro t ht₀ ht₁
@@ -292,7 +368,7 @@ lemma I₅'_eq'_Ioc (s : ℝ) : I₅' s = 2 * I * ∫ (t : ℝ) in Ioc 0 1,
 lemma I₆'_eq (s : ℝ) : I₆' s = 2 * ∫ t in Ici (1 : ℝ), I
     * φ₀'' (I * t)
     * cexp (-π * s * t) := by
-  simp only [I₆', Φ₆, Φ₆']
+  simp only [I₆', I₆'Complex, Φ₆, Φ₆']
   congr 1
   apply MeasureTheory.setIntegral_congr_fun (X := ℝ) (E := ℂ) (measurableSet_Ici)
   simp only [EqOn, neg_mul]
